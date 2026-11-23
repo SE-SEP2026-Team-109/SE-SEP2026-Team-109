@@ -3,7 +3,8 @@
 Reused from the FastAPI ``app/schemas/*`` shapes (Pydantic works without FastAPI),
 with the Milestone 1 rules the FastAPI code did not enforce added:
 * US-01 password >= 8 characters with letters AND numbers,
-* US-01 student email must end in study.iitm.ac.in (checked in auth_service),
+* US-01 student AND mentor email must end in study.iitm.ac.in (checked in auth_service; team decision D-25),
+* student roll numbers are unique, compared case-insensitively (checked in auth_service/profile_service; D-26),
 * US-03/04 capacity 1-10,
 * US-08 reject reason OPTIONAL (FastAPI required it; M1 wins - see docs/decisions.md).
 """
@@ -26,6 +27,14 @@ def check_password(value: str) -> str:
     if len(value) < 8 or not re.search(r"[A-Za-z]", value) or not re.search(r"\d", value):
         raise ValueError("Password must be at least 8 characters and include letters and numbers.")
     return value
+
+
+def clean_rollno(value):
+    """Roll numbers are compared case-insensitively, so they are stored trimmed and lower-case ("" = not given)."""
+    if value is None:
+        return None
+    value = str(value).strip().lower()
+    return value or None
 
 
 def check_username(value: str | None) -> str | None:
@@ -80,7 +89,8 @@ class RegisterIn(BaseModel):
     still_enrolled: bool | None = None
     linkedin: str | None = Field(default=None, max_length=255)
 
-    _strip = field_validator("name", "phone", "rollno", "designation", "company", "industry", "career_area", "bio", "mneeds", mode="before")(lambda cls, v: _clean(v))
+    _strip = field_validator("name", "phone", "designation", "company", "industry", "career_area", "bio", "mneeds", mode="before")(lambda cls, v: _clean(v))
+    _roll = field_validator("rollno", mode="before")(lambda cls, v: clean_rollno(v))
     _pw = field_validator("password")(lambda cls, v: check_password(v))
     _un = field_validator("username")(lambda cls, v: check_username(v))
 
@@ -120,6 +130,8 @@ class StudentProfileUpdate(BaseModel):
     rollno: str | None = Field(default=None, max_length=30)
     mneeds: str | None = Field(default=None, max_length=2000)
     skills: list[SkillIn] | None = None
+
+    _roll = field_validator("rollno", mode="before")(lambda cls, v: clean_rollno(v))
 
 
 class MentorProfileUpdate(BaseModel):

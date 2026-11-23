@@ -5,7 +5,7 @@ from tests.conftest import auth
 STUDENT = {"email": "new.student@ds.study.iitm.ac.in", "password": "Secret123", "role": "student",
            "name": "New Student", "username": "new_student", "course": "data_science_and_applications",
            "courselevel": "bsc_degree", "interests": ["Data Science"]}
-MENTOR = {"email": "alum@example.com", "password": "Secret123", "role": "mentor", "name": "New Mentor",
+MENTOR = {"email": "alum@ds.study.iitm.ac.in", "password": "Secret123", "role": "mentor", "name": "New Mentor",
           "username": "new_mentor", "designation": "Analyst", "company": "Acme", "capacity": 2,
           "support_types": ["Resume review"], "expertise": ["Data Science"]}
 
@@ -27,6 +27,40 @@ def test_student_must_use_iitm_email(seeded):
     r = seeded.post("/api/auth/register", json={**STUDENT, "email": "someone@gmail.com"})
     assert r.status_code == 400
     assert "study.iitm.ac.in" in r.get_json()["error"]["message"]
+
+
+def test_mentor_must_use_iitm_email(seeded):
+    """Team decision D-25: alumni mentors also register with their IITM address."""
+    for email in ("alum@example.com", "alum@gmail.com", "alum@iitm.ac.in", "alum@study.iitm.ac.in.evil.com"):
+        r = seeded.post("/api/auth/register", json={**MENTOR, "email": email})
+        assert r.status_code == 400, email
+        assert "study.iitm.ac.in" in r.get_json()["error"]["message"]
+    assert seeded.post("/api/auth/register", json={**MENTOR, "email": "alum@study.iitm.ac.in"}).status_code == 201
+
+
+def test_roll_number_must_be_unique(seeded):
+    """D-26: one student account per roll number, compared case-insensitively and ignoring spaces."""
+    first = seeded.post("/api/auth/register", json={**STUDENT, "rollno": "24f1000001"})
+    assert first.status_code == 201
+    dup = seeded.post("/api/auth/register", json={**STUDENT, "email": "other@ds.study.iitm.ac.in", "username": "other_one",
+                                                  "rollno": "  24F1000001 "})
+    assert dup.status_code == 409 and "roll number" in dup.get_json()["error"]["message"]
+    seeded_dup = seeded.post("/api/auth/register", json={**STUDENT, "email": "x2@ds.study.iitm.ac.in", "username": "x_two",
+                                                         "rollno": "24f1002112"})  # demo student Aarav's roll number
+    assert seeded_dup.status_code == 409
+    no_roll = seeded.post("/api/auth/register", json={**STUDENT, "email": "x3@ds.study.iitm.ac.in", "username": "x_three"})
+    assert no_roll.status_code == 201  # roll number left empty is still allowed by the API
+
+
+def test_roll_number_unique_on_profile_update(seeded):
+    seeded.post("/api/auth/register", json={**STUDENT, "rollno": "24f1000002"})
+    h = auth(seeded, STUDENT["email"], STUDENT["password"])
+    taken = seeded.put("/api/profile/me", headers=h, json={"student": {"rollno": "24F1002112"}})  # Aarav's
+    assert taken.status_code == 409
+    same = seeded.put("/api/profile/me", headers=h, json={"student": {"rollno": "24f1000002"}})  # own number again
+    assert same.status_code == 200
+    new = seeded.put("/api/profile/me", headers=h, json={"student": {"rollno": " 24F1000003 "}})
+    assert new.status_code == 200 and new.get_json()["student"]["rollno"] == "24f1000003"
 
 
 def test_password_needs_letters_and_numbers(seeded):

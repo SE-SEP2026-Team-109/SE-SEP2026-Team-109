@@ -46,6 +46,11 @@ def update_profile(user: User, data: ProfileUpdate) -> User:
             if user.role != UserRole.student or user.student is None:
                 raise BadRequest("Student profile fields cannot be updated for this account.")
             clear_level = student.pop("clear_courselevel", False)
+            new_roll = student.get("rollno")
+            if new_roll and new_roll != user.student.rollno:
+                other = repo.get_student_by_rollno(new_roll)
+                if other and other.id != user.id:
+                    raise Conflict("An account with this roll number already exists.")
             for key, value in student.items():
                 if value is not None:
                     setattr(user.student, key, value)

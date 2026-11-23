@@ -47,7 +47,9 @@ class Student(db.Model):
     courselevel: Mapped[CourseLevel | None] = mapped_column(SAEnum(CourseLevel))  # null = Foundation
     type: Mapped[StudentType] = mapped_column(SAEnum(StudentType), nullable=False, default=StudentType.standalone)
     careergoal: Mapped[str | None] = mapped_column(Text)
-    rollno: Mapped[str | None] = mapped_column(Text)
+    # Unique (D-26). NULL = not given; several students may leave it empty. The services also check it
+    # case-insensitively so databases created before this constraint are protected too.
+    rollno: Mapped[str | None] = mapped_column(String(30), unique=True)
     mneeds: Mapped[str | None] = mapped_column(Text)
     # CHANGE: free-text skills with level 1-5 and a "want to learn" flag, as the profile page collects them.
     # Stored as JSON because skills are typed freely, while user_tags only accepts admin-approved tags.

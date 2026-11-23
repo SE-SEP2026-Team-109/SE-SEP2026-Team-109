@@ -14,7 +14,7 @@ import logging
 
 from flask import jsonify
 from pydantic import ValidationError
-from sqlalchemy.exc import SQLAlchemyError
+from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 from werkzeug.exceptions import HTTPException
 
 log = logging.getLogger(__name__)
@@ -83,6 +83,15 @@ def register_error_handlers(app):
     @app.errorhandler(HTTPException)
     def handle_http(exc: HTTPException):
         return error_body(exc.code or 500, exc.description or exc.name)
+
+    @app.errorhandler(IntegrityError)
+    def handle_integrity(exc: IntegrityError):
+        # A UNIQUE constraint caught a duplicate the service check missed (two saves at the same moment).
+        from app.extensions import db
+
+        db.session.rollback()
+        log.warning("Integrity error: %s", exc.orig)
+        return error_body(409, "This value is already in use (for example an email, username or roll number).")
 
     @app.errorhandler(SQLAlchemyError)
     def handle_db(exc: SQLAlchemyError):

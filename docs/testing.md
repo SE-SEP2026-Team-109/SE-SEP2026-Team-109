@@ -4,7 +4,7 @@ Last run: **21 Nov 2026**, branch `feature/flask-backend-integration`, Windows 1
 
 | Suite | Command | Result |
 |---|---|---|
-| Backend unit + integration (pytest) | `cd backend && venv\Scripts\python -m pytest` | **53 passed, 0 failed** (≈ 60 s) |
+| Backend unit + integration (pytest) | `cd backend && venv\Scripts\python -m pytest` | **88 passed, 0 failed** (≈ 85 s), including the 35 edge-case tests in `test_sprint1_edge_cases.py` |
 | Mutation check (do the tests catch broken rules?) | Temporarily set the pending limit to 4 and the minimum message to 5 characters | 2 tests failed as expected (`test_three_pending_limit_and_duplicate`, `test_message_length_rules`); rules restored and suite green again |
 | Frontend production build | `cd frontend && npx vite build` | Builds with no errors |
 | End-to-end in a real browser (Flask + Vite running) | manual, steps below | All Sprint 1 flows passed; 1 bug found and fixed |
@@ -21,6 +21,9 @@ All rows below were executed, and the actual result equalled the expected result
 | `test_health` | `GET /api/health` → `{"status":"ok"}` |
 | `test_student_registration_creates_profile_and_hides_password` | 201; student row + interest tag created; no password anywhere in the response |
 | `test_student_must_use_iitm_email` | gmail address → 400 mentioning study.iitm.ac.in |
+| `test_mentor_must_use_iitm_email` | mentor with example.com, gmail.com, iitm.ac.in or a look-alike domain → 400; study.iitm.ac.in → 201 (D-25) |
+| `test_roll_number_must_be_unique` | same roll number again (even with different case/spaces) → 409; demo student's number → 409; no roll number → 201 (D-26) |
+| `test_roll_number_unique_on_profile_update` | changing to another student's roll number → 409; keeping your own → 200; new number saved lower-case |
 | `test_password_needs_letters_and_numbers` | `short1`, `allletters`, `12345678` → 400 each |
 | `test_duplicate_email_and_username` | second registration with the same email or username → 409 |
 | `test_coordinator_and_admin_cannot_self_register` | role admin → 400 |

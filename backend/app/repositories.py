@@ -11,7 +11,7 @@ from sqlalchemy import func, select, update
 
 from app.extensions import db
 from app.models import (
-    Mentor, Mentorship, MentorshipStatus, Notification, Request, RequestStatus, Tag, User, UserRole, UserTag,
+    Mentor, Mentorship, MentorshipStatus, Notification, Request, RequestStatus, Student, Tag, User, UserRole, UserTag,
 )
 
 # ---------------- users ----------------
@@ -26,6 +26,11 @@ def get_user_by_email(email: str) -> User | None:
 
 def get_user_by_username(username: str) -> User | None:
     return db.session.scalar(select(User).where(func.lower(User.username) == username.strip().lower()))
+
+
+def get_student_by_rollno(rollno: str) -> Student | None:
+    """Roll numbers are unique per student (case-insensitive)."""
+    return db.session.scalar(select(Student).where(func.lower(Student.rollno) == rollno.strip().lower()))
 
 
 def users_with_role(role: UserRole) -> list[User]:

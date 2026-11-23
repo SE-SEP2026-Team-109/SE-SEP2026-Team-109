@@ -71,7 +71,8 @@ Student extras: `course?, courselevel?, student_type?, rollno?, careergoal?, mne
 Mentor extras: `designation, company, experience, industry, career_area, bio, support_types [], expertise [] (approved tag names, ≤6), capacity (1-10, required), level_completed?, year_completed?, still_enrolled?, linkedin?`.
 
 Rules:
-* Students' email must end in `study.iitm.ac.in` (sub-domains such as `ds.study.iitm.ac.in` allowed). → 400.
+* Email must end in `study.iitm.ac.in` for **both students and mentors** (sub-domains such as `ds.study.iitm.ac.in` allowed). → 400. (Decision D-25.)
+* A student's roll number must not belong to another account; it is trimmed, lower-cased and compared case-insensitively. → 409. The same check applies when a student changes it with `PUT /profile/me`. (Decision D-26.)
 * Password at least 8 characters with letters **and** digits. → 400.
 * Username 3–20 lowercase letters/digits/underscore. Email and username unique. → 409.
 * Coordinator/admin cannot self-register (role must be student or mentor). → 400.

@@ -16,9 +16,10 @@ from app.security import create_access_token, hash_password, verify_password
 from app.services.notification_service import notify_role
 
 
-def _is_iitm_student_email(email: str) -> bool:
+def is_iitm_email(email: str) -> bool:
+    """True for addresses on study.iitm.ac.in or a sub-domain such as ds.study.iitm.ac.in."""
     domain = email.rsplit("@", 1)[-1].lower()
-    allowed = current_app.config["STUDENT_EMAIL_DOMAIN"]
+    allowed = current_app.config["IITM_EMAIL_DOMAIN"]
     return domain == allowed or domain.endswith("." + allowed)
 
 
@@ -34,12 +35,17 @@ def _attach_tags(user: User, names: list[str], limit: int) -> None:
 
 
 def register(data: RegisterIn) -> User:
-    if data.role == "student" and not _is_iitm_student_email(data.email):
-        raise BadRequest("Students must register with an email address ending in study.iitm.ac.in.")
+    # Team decision D-25: students AND alumni mentors register with their IITM address
+    # (M1 US-01 only required it for students).
+    if not is_iitm_email(data.email):
+        raise BadRequest("Please register with your IITM email address ending in study.iitm.ac.in.")
     if repo.get_user_by_email(data.email):
         raise Conflict("An account with this email already exists.")
     if repo.get_user_by_username(data.username):
         raise Conflict("That username is already taken.")
+    # D-26: one account per roll number (schemas.clean_rollno already trimmed and lower-cased it).
+    if data.role == "student" and data.rollno and repo.get_student_by_rollno(data.rollno):
+        raise Conflict("An account with this roll number already exists.")
 
     user = User(
         email=data.email.strip().lower(), password=hash_password(data.password), role=UserRole(data.role),
@@ -51,7 +57,7 @@ def register(data: RegisterIn) -> User:
         if data.role == "student":
             db.session.add(Student(
                 id=user.id, course=data.course, courselevel=data.courselevel,
-                type=data.student_type or StudentType.standalone, rollno=(data.rollno or None),
+                type=data.student_type or StudentType.standalone, rollno=data.rollno,
                 careergoal=data.careergoal, mneeds=data.mneeds,
                 skills=[s.model_dump() for s in data.skills],
             ))

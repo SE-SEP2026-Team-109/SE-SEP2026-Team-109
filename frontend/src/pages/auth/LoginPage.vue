@@ -5,7 +5,7 @@
       <button v-for="r in roles" :key="r[0]" type="button" :class="{ on: role === r[0] }" :aria-pressed="role === r[0]" @click="role = r[0]"><Icon :name="r[2]" :size="16" /> {{ r[1] }}</button></div>
     <p class="rolecopy">{{ copy[role] }}</p>
     <form @submit.prevent="go()" novalidate>
-      <label for="em">Email</label><input id="em" v-model="email" type="email" autocomplete="username" :placeholder="role === 'student' ? 'you@ds.study.iitm.ac.in' : 'you@example.com'" />
+      <label for="em">Email</label><input id="em" v-model="email" type="email" autocomplete="username" placeholder="you@ds.study.iitm.ac.in" />
       <PasswordField id="pw" v-model="pw" label="Password" autocomplete="current-password" />
       <p v-if="err" class="error" role="alert">{{ err }}</p>
       <button class="btn block lg">Sign in</button>

@@ -47,9 +47,9 @@ def test_password_boundary_7_and_8_characters(seeded):
 def test_mentor_capacity_boundary_10_and_expertise_limit_6(seeded):
     base = {"password": "Secret123", "role": "mentor", "name": "Edge Mentor", "designation": "Dev", "company": "Acme"}
     six = ["Data Science", "Machine Learning", "Career Switch", "Backend", "System Design", "Internships"]
-    ok = seeded.post("/api/auth/register", json={**base, "email": "em1@x.com", "username": "em_1", "capacity": 10, "expertise": six})
+    ok = seeded.post("/api/auth/register", json={**base, "email": "em1@ds.study.iitm.ac.in", "username": "em_1", "capacity": 10, "expertise": six})
     assert ok.status_code == 201 and ok.get_json()["mentor"]["capacity"] == 10 and len(ok.get_json()["tags"]) == 6
-    too_many = seeded.post("/api/auth/register", json={**base, "email": "em2@x.com", "username": "em_2", "capacity": 2,
+    too_many = seeded.post("/api/auth/register", json={**base, "email": "em2@ds.study.iitm.ac.in", "username": "em_2", "capacity": 2,
                                                        "expertise": six + ["Research"]})
     assert too_many.status_code == 400
     h = auth(seeded, "mentor@mentorconnect.demo")

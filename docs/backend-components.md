@@ -27,7 +27,7 @@ FastAPI references point to `legacy/fastapi_backend/app/...`.
 
 ## C1 Auth ✅ (US-01)
 **Files:** `routes/auth.py`, `services/auth_service.py` (ported from FastAPI `api/routes/auth.py`, where the logic sat in the route).
-* `register(data)`: checks the IITM domain for students, duplicate email/username (409), hashes the password, creates `users` + `student`/`mentor` in **one transaction** (flush to get the id, then commit or roll back), attaches approved interest/expertise tags, marks new mentors `pending` and notifies admins.
+* `register(data)`: checks the IITM domain for students and mentors (D-25), duplicate email/username/roll number (409, D-26), hashes the password, creates `users` + `student`/`mentor` in **one transaction** (flush to get the id, then commit or roll back), attaches approved interest/expertise tags, marks new mentors `pending` and notifies admins.
 * `login(email, password)`: the same 401 message for unknown email or wrong password (so it does not reveal which); 403 with a clear message for deactivated, blacklisted or to-be-deleted accounts. Returns the JWT and expiry.
 * `change_password(...)`: verifies the current password and applies the strength rule.
 * Logout: the client discards the token (`POST /auth/logout` exists for a clear flow).

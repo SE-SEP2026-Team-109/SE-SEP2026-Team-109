@@ -41,7 +41,7 @@ class Config:
     CAPACITY_MIN = 1                  # US-03 / US-04 acceptance criteria
     CAPACITY_MAX = 10
     MENTORSHIP_END_RESPONSE_DAYS = 15  # M2 C6
-    STUDENT_EMAIL_DOMAIN = "study.iitm.ac.in"  # US-01
+    IITM_EMAIL_DOMAIN = "study.iitm.ac.in"  # US-01; required for students and mentors (decision D-25)
     PHOTO_MAX_CHARS = 400_000         # data-URL photos (frontend resizes to 200px)
 
 

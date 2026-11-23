@@ -11,7 +11,7 @@
           <div><label for="un">Username</label><input id="un" v-model="f.username" autocomplete="username" autocapitalize="off" placeholder="e.g. aarav_s" /></div></div>
         <label for="ph">Phone (optional)</label><input id="ph" v-model="f.phone" inputmode="tel" autocomplete="tel" placeholder="10-digit mobile number" />
         <label for="e">Email</label><input id="e" v-model="f.email" type="email" autocomplete="email" />
-        <p class="hint">{{ f.role === 'student' ? 'Use your IITM email, ending in study.iitm.ac.in.' : 'Use the email where you would like to be contacted.' }}</p>
+        <p class="hint">Use your IITM email, ending in study.iitm.ac.in.</p>
         <div class="two-col"><PasswordField id="p" v-model="f.password" label="Password" autocomplete="new-password" /><PasswordField id="c" v-model="f.confirm" label="Confirm password" autocomplete="new-password" /></div>
         <p class="hint">At least 8 characters, with letters and numbers.</p></fieldset>
 
@@ -65,7 +65,7 @@ async function submit() {
   if (!/^[a-z0-9_]{3,20}$/.test(f.username.trim().toLowerCase())) e.push('Choose a username of 3 to 20 letters, numbers or underscores.')
   if (f.phone.trim() && !/^\+?\d[\d\s-]{8,13}$/.test(f.phone.trim())) e.push('Enter a valid phone number, or leave it empty.')
   if (!emailOk(f.email)) e.push('Enter a valid email address.')
-  else if (s && !iitmOk(f.email)) e.push('Student emails must end with study.iitm.ac.in.')
+  else if (!iitmOk(f.email)) e.push('Use your IITM email address ending in study.iitm.ac.in.') // students and alumni (D-25)
   if (!passOk(f.password)) e.push('Password needs at least 8 characters, with letters and numbers.')
   if (f.password !== f.confirm) e.push('Passwords do not match.')
   if (s) {

@@ -8,7 +8,8 @@ A row is marked **Done** only if it is implemented *and* tested. Status: ✅ Don
 | Story / acceptance criterion | M2 component | Implementation | Tests | Status |
 |---|---|---|---|---|
 | **US-01** Register and sign in with role-based access | C1 | `auth_service`, `security`, `routes/auth.py` | test_auth.py | ✅ |
-| – Student email must be @study.iitm.ac.in | C1 | `auth_service._is_iitm_student_email` | `test_student_must_use_iitm_email` | ✅ |
+| – Student email must be @study.iitm.ac.in (extended to mentors, D-25) | C1 | `auth_service.is_iitm_email` | `test_student_must_use_iitm_email`, `test_mentor_must_use_iitm_email` | ✅ ↔ D-25 |
+| – Roll number unique per student (team rule, D-26) | C1/C2 | `auth_service.register`, `profile_service.update_profile`, `repositories.get_student_by_rollno` | `test_roll_number_must_be_unique`, `test_roll_number_unique_on_profile_update` | ✅ |
 | – Password ≥ 8, alphanumeric | C1 | `schemas.check_password` | `test_password_needs_letters_and_numbers` | ✅ |
 | – Login returns JWT; unauthorised → 401 | C1 | `security` | `test_login_success_and_me`, `test_missing_and_invalid_token`, `test_expired_token_rejected` | ✅ |
 | – Redirect to the role's dashboard | frontend | `LoginPage` → `home(role)` | browser E2E #1, #5, #11 | ✅ |

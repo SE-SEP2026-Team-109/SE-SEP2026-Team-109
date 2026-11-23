@@ -26,7 +26,7 @@ npm run preview    # optional: serve the production build
 | Coordinator | coordinator@mentorconnect.demo |
 | Admin | admin@mentorconnect.demo |
 
-The login page also has one-click demo buttons. New accounts can be registered: students need an email ending in `study.iitm.ac.in`; new mentors are hidden from students until an admin verifies them.
+The login page also has one-click demo buttons. New accounts can be registered: students and alumni need an email ending in `study.iitm.ac.in`, roll numbers must be unique; new mentors are hidden from students until an admin verifies them.
 
 ## Design approach
 Each role gets a workspace built around its main task, not one shared dashboard.

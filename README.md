@@ -55,7 +55,7 @@ All demo passwords are `Demo1234`. The login page also has a one-click demo stud
 | 3 | `student@mentorconnect.demo` | **Requests**: Neha accepted, the pending request to Priya was closed by **System**; check **Alerts** |
 | 4 | `admin@mentorconnect.demo` (admin) | **Users**: verify a newly registered mentor; **Content**: approve a suggested tag |
 
-Mentors who register themselves stay hidden from students until an admin verifies them. Students must register with an address ending in `study.iitm.ac.in`.
+Mentors who register themselves stay hidden from students until an admin verifies them. Students and alumni must register with an IITM address ending in `study.iitm.ac.in`, and each roll number can be used by only one account.
 
 ## ✨ What it does
 
