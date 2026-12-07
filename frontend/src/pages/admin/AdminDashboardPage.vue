@@ -37,7 +37,7 @@ const route = useRoute(), tab = computed(() => route.query.tab || 'overview')
 const rlabel = { open: 'Open', review: 'Under review', resolved: 'Resolved' }
 const n = r => state.users.filter(u => u.role === r && live(u)).length, rc = s => state.requests.filter(r => r.status === s).length
 const rate = computed(() => { const a = rc('accepted'), t = a + rc('rejected'); return t ? Math.round(a / t * 100) + '%' : 'n/a' })
-const openReports = computed(() => state.reports.filter(r => r.status !== 'resolved').length)
+const openReports = computed(() => state.reports.filter(r => r.status === 'open' || r.status === 'review').length)
 const tabs = computed(() => [['overview', 'Overview'], ['users', 'Users'], ['content', 'Content'], ['reports', 'Reports']])
 const titles = { overview: 'Programme overview', users: 'Users', content: 'Content', reports: 'Reports' }
 const weeks = computed(weeklyRequests), wmax = computed(() => Math.max(1, ...weeks.value.map(w => w.n)))

@@ -36,11 +36,11 @@ const mine = computed(() => state.feedback.filter(x => x.fromId === u.value.id).
 const pre = due.value.find(s => s.id === route.query.session) || null
 const f = reactive({ kind: 'session', session: pre ? pre.id : (due.value[0]?.id || ''), ms: ms.value[0]?.id || '', scores: {}, comments: '', isPublic: false }), err = ref(''), ed = ref(null), d = reactive({ scores: {}, comments: '', isPublic: false }), eerr = ref('')
 const canEdit = x => Date.now() - x.createdAt <= EDIT_WINDOW
-function send() {
+async function send() {
   const s = state.sessions.find(x => x.id === f.session)
-  err.value = giveFeedback({ fromId: u.value.id, mentorshipId: f.kind === 'session' ? (s ? s.mentorshipId : '') : f.ms, kind: f.kind, sessionId: f.session, scores: f.scores, comments: f.comments, isPublic: f.isPublic }) || ''
+  err.value = (await giveFeedback({ fromId: u.value.id, mentorshipId: f.kind === 'session' ? (s ? s.mentorshipId : '') : f.ms, kind: f.kind, sessionId: f.session, scores: f.scores, comments: f.comments, isPublic: f.isPublic })) || ''
   if (!err.value) { toast('Feedback sent'); f.scores = {}; f.comments = ''; f.isPublic = false; f.session = due.value[0]?.id || '' }
 }
 const open = x => { ed.value = x; eerr.value = ''; Object.assign(d, { scores: { ...x.scores }, comments: x.comments, isPublic: x.isPublic }) }
-function saveEdit() { eerr.value = editFeedback(ed.value.id, u.value.id, d) || ''; if (!eerr.value) { ed.value = null; toast('Feedback updated') } }
+async function saveEdit() { eerr.value = (await editFeedback(ed.value.id, u.value.id, d)) || ''; if (!eerr.value) { ed.value = null; toast('Feedback updated') } }
 </script>

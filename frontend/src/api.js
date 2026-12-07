@@ -7,8 +7,8 @@
 //  - errors always become an `ApiError` with a readable message and the HTTP status,
 //  - an expired/invalid token (401) signs the user out once, everywhere.
 //
-// Started from Abhinava's FastAPI client (Development branch); the original exported
-// function names (apiLogin, apiMe, apiRegister, apiGetProfile, apiUpdateProfile) are kept.
+// The original exported function names (apiLogin, apiMe, apiRegister, apiGetProfile,
+// apiUpdateProfile) written by Abhinava are kept.
 
 const API_BASE = import.meta.env.VITE_API_BASE || '/api'
 const TOKEN_KEY = 'mentorconnect_token'
@@ -47,7 +47,8 @@ export const api = {
   get: path => request('GET', path),
   post: (path, body = {}) => request('POST', path, body),
   put: (path, body = {}) => request('PUT', path, body),
-  patch: (path, body = {}) => request('PATCH', path, body)
+  patch: (path, body = {}) => request('PATCH', path, body),
+  del: path => request('DELETE', path)
 }
 
 // ---- C1 Auth ----
@@ -81,3 +82,56 @@ export const apiMarkAllRead = () => api.patch('/notifications/read-all')
 // ---- Admin ----
 export const apiAdminUsers = () => api.get('/admin/users')
 export const apiVerifyMentor = (id, status = 'verified') => api.patch(`/admin/mentors/${id}/verification`, { status })
+
+// ================= Sprint 2 (US-09 to US-16) =================
+// ---- C7 Goals ----
+export const apiGoals = () => api.get('/goals')
+export const apiCreateGoal = body => api.post('/goals', body)
+export const apiUpdateGoal = (id, body) => api.put(`/goals/${id}`, body)
+export const apiGoalStatus = (id, status) => api.patch(`/goals/${id}/status`, { status })
+export const apiDeleteGoal = id => api.del(`/goals/${id}`)
+export const apiOpenGoals = () => api.get('/goals/open')
+export const apiStudentGoals = studentId => api.get(`/students/${studentId}/goals`)
+// ---- C8 Availability ----
+export const apiMySlots = () => api.get('/availability')
+export const apiAddSlot = (start_time, end_time) => api.post('/availability', { start_time, end_time })
+export const apiUpdateSlot = (id, start_time, end_time) => api.put(`/availability/${id}`, { start_time, end_time })
+export const apiRemoveSlot = id => api.del(`/availability/${id}`)
+export const apiMentorSlots = mentorId => api.get(`/mentors/${mentorId}/availability`)
+// ---- C9 Sessions ----
+export const apiSessions = () => api.get('/sessions')
+export const apiBookSession = slot_id => api.post('/sessions', { slot_id: Number(slot_id) })
+export const apiLogSession = body => api.post('/sessions/log', body)
+export const apiConfirmSession = id => api.post(`/sessions/${id}/confirm`)
+export const apiDeclineSession = (id, reason) => api.post(`/sessions/${id}/decline`, { reason: reason || null })
+export const apiCancelSession = id => api.post(`/sessions/${id}/cancel`)
+export const apiRescheduleSession = (id, slot_id) => api.post(`/sessions/${id}/reschedule`, { slot_id: Number(slot_id) })
+export const apiSessionNotes = (id, notes) => api.put(`/sessions/${id}/notes`, { notes })
+// ---- C10 Action items ----
+export const apiAddAction = (sessionId, item, assigned_to) => api.post(`/sessions/${sessionId}/actions`, { item, assigned_to })
+export const apiActionStatus = (id, done) => api.patch(`/actions/${id}/status`, { done })
+export const apiDeleteAction = id => api.del(`/actions/${id}`)
+// ---- C11 Feedback ----
+export const apiSessionFeedback = (sessionId, body) => api.post(`/sessions/${sessionId}/feedback`, body)
+export const apiFinalFeedback = (mentoringId, body) => api.post(`/mentoring/${mentoringId}/feedback`, body)
+export const apiEditFeedback = (id, body) => api.put(`/feedback/${id}`, body)
+export const apiMyFeedback = () => api.get('/feedback/mine')
+export const apiMentorFeedback = mentorId => api.get(`/mentors/${mentorId}/feedback`)
+export const apiStaffFeedback = () => api.get('/admin/feedback')
+export const apiSendPlatformFeedback = comments => api.post('/platform-feedback', { comments })
+export const apiPlatformFeedback = () => api.get('/platform-feedback')
+// ---- C12 Reports ----
+export const apiCreateReport = body => api.post('/reports', body)
+export const apiMyReports = () => api.get('/reports/mine')
+export const apiAdminReports = () => api.get('/admin/reports')
+export const apiAdminUpdateReport = (id, body) => api.patch(`/admin/reports/${id}`, body)
+// ---- C14 Account lifecycle ----
+export const apiDeletionImpact = () => api.get('/account/deletion-impact')
+export const apiRequestDeletion = () => api.post('/account/deletion-request', { confirm: true })
+export const apiSetUserStatus = (id, status, reason) => api.patch(`/admin/users/${id}/status`, { status, reason: reason || null })
+// ---- C15 Insights and matching ----
+export const apiStats = () => api.get('/insights/stats')
+export const apiSupplyDemand = () => api.get('/insights/supply-demand')
+export const apiStuckRequests = () => api.get('/insights/stuck-requests')
+export const apiUnmatchedStudents = () => api.get('/matching/students')
+export const apiCandidates = studentId => api.get(`/matching/candidates?student=${studentId}`)

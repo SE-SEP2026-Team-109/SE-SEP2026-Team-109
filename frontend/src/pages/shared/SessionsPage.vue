@@ -18,7 +18,7 @@
       <div class="row"><button class="btn ghost sm" @click="openRe(s)">Reschedule</button><button class="btn ghost sm" @click="cancel(s)">{{ s.status === 'requested' && isStudent ? 'Withdraw request' : 'Cancel session' }}</button></div></article></section>
 
   <section class="card" aria-labelledby="aw"><h2 id="aw">Awaiting notes <span class="count">{{ due.length }}</span></h2>
-    <p class="muted">These sessions have started. Add a short summary to complete them.</p><p v-if="!due.length" class="muted">All caught up.</p>
+    <p class="muted">These sessions have started or ended without a summary. Add a short summary of what was discussed.</p><p v-if="!due.length" class="muted">All caught up.</p>
     <article v-for="s in due" :key="s.id" class="sess"><b>{{ other(s).name }} · {{ fmtDT(s.start) }}</b>
       <label :for="'n' + s.id">Summary</label><textarea :id="'n' + s.id" v-model="draft[s.id]" rows="3"></textarea>
       <button class="btn sm" @click="save(s)">Save notes</button></article></section>
@@ -64,7 +64,7 @@ const ms = computed(() => myMentorships(u.value.id)), all = computed(() => sessi
 const other = s => userById(s.studentId === u.value.id ? s.mentorId : s.studentId), pair = m => `${userById(m.mentorId).name} and ${userById(m.studentId).name}`
 const pending = computed(() => all.value.filter(s => s.status === 'requested' && s.start > now() && s.mentorId === u.value.id))
 const upcoming = computed(() => all.value.filter(s => ['requested', 'scheduled'].includes(s.status) && s.start > now()))
-const due = computed(() => all.value.filter(s => s.status === 'scheduled' && s.start <= now()))
+const due = computed(() => all.value.filter(s => (s.status === 'scheduled' && s.start <= now()) || (s.status === 'completed' && !s.notes)))
 const completed = computed(() => all.value.filter(s => s.status === 'completed').reverse()), past = computed(() => all.value.filter(s => !['requested', 'scheduled'].includes(s.status)).reverse())
 const openSlots = computed(() => state.availability.filter(a => a.status === 'open' && a.start > now() && ms.value.some(m => m.mentorId === a.mentorId)).sort((a, b) => a.start - b.start))
 const time = t => new Date(t).toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' })
@@ -72,16 +72,16 @@ const todayStr = new Date().toISOString().slice(0, 10), draft = reactive({}), er
 const lg = reactive({ ms: ms.value[0]?.id || '', date: '', time: '10:00', notes: '' }), ni = reactive({ session: '', who: 'student', text: '' })
 const items = computed(() => allItems(u.value.id)), mineItems = computed(() => items.value.filter(i => i.assignee === role.value)), theirItems = computed(() => items.value.filter(i => i.assignee !== role.value))
 const due2 = s => feedbackDue(u.value.id).some(x => x.id === s.id)
-const request = a => { err.value = requestSession(a.id, u.value.id) || ''; if (!err.value) toast('Session requested. Your mentor will confirm it.') }
-const answer = (s, ok) => { const e = respondSession(s.id, u.value.id, ok); e ? toast(e, 'err') : toast(ok ? 'Session confirmed' : 'Session declined') }
-const cancel = s => { const e = cancelSession(s.id, u.value.id); e ? toast(e, 'err') : toast('Done. The other person was notified.') }
-const save = s => { const e = logNotes(s.id, u.value.id, draft[s.id] || ''); e ? toast(e, 'err') : toast('Notes saved') }
-const logIt = () => { lerr.value = logPastSession(lg.ms, u.value.id, lg.date, lg.time, lg.notes) || ''; if (!lerr.value) { toast('Session logged'); lg.date = lg.notes = '' } }
-const addI = () => { ierr.value = addItem(ni.session, u.value.id, ni.text, ni.who) || ''; if (!ierr.value) { toast('Action item added'); ni.text = '' } }
-const tog = i => { const e = toggleItem(i.sessionId, role.value, i.id); if (e) toast(e, 'err') }
-const del = i => { const e = deleteItem(i.sessionId, u.value.id, i.id); e ? toast(e, 'err') : toast('Action item deleted') }
+const request = async a => { err.value = (await requestSession(a.id, u.value.id)) || ''; if (!err.value) toast('Session requested. Your mentor will confirm it.') }
+const answer = async (s, ok) => { const e = await respondSession(s.id, u.value.id, ok); e ? toast(e, 'err') : toast(ok ? 'Session confirmed' : 'Session declined') }
+const cancel = async s => { const e = await cancelSession(s.id, u.value.id); e ? toast(e, 'err') : toast('Done. The other person was notified.') }
+const save = async s => { const e = await logNotes(s.id, u.value.id, draft[s.id] || ''); e ? toast(e, 'err') : toast('Notes saved') }
+const logIt = async () => { lerr.value = (await logPastSession(lg.ms, u.value.id, lg.date, lg.time, lg.notes)) || ''; if (!lerr.value) { toast('Session logged'); lg.date = lg.notes = '' } }
+const addI = async () => { ierr.value = (await addItem(ni.session, u.value.id, ni.text, ni.who)) || ''; if (!ierr.value) { toast('Action item added'); ni.text = '' } }
+const tog = async i => { const e = await toggleItem(i.sessionId, role.value, i.id); if (e) toast(e, 'err') }
+const del = async i => { const e = await deleteItem(i.sessionId, u.value.id, i.id); e ? toast(e, 'err') : toast('Action item deleted') }
 const re = ref(null), reSlot = ref(''), reErr = ref('')
 const reOptions = computed(() => re.value ? state.availability.filter(a => a.mentorId === re.value.mentorId && a.status === 'open' && a.start > now()).sort((a, b) => a.start - b.start) : [])
 const openRe = s => { re.value = s; reSlot.value = ''; reErr.value = '' }
-const doRe = () => { reErr.value = reSlot.value ? rescheduleSession(re.value.id, u.value.id, reSlot.value) || '' : 'Choose a new slot.'; if (!reErr.value) { re.value = null; toast('Session rescheduled') } }
+const doRe = async () => { reErr.value = reSlot.value ? (await rescheduleSession(re.value.id, u.value.id, reSlot.value)) || '' : 'Choose a new slot.'; if (!reErr.value) { re.value = null; toast('Session rescheduled') } }
 </script>

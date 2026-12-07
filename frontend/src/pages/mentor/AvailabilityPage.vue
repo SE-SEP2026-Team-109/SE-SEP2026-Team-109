@@ -23,8 +23,8 @@ const pad = x => String(x).padStart(2, '0'), loc = t => { const x = new Date(t);
 const minNow = loc(Date.now())
 const slots = computed(() => state.availability.filter(a => a.mentorId === u.value.id && a.end > Date.now()).sort((a, b) => a.start - b.start))
 const booker = a => { const s = state.sessions.find(x => x.id === a.sessionId); return s ? userById(s.studentId).name : 'a student' }
-const add = () => { err.value = addSlot(u.value.id, n.start, n.end) || ''; if (!err.value) { toast('Slot added'); n.start = n.end = '' } }
+const add = async () => { err.value = (await addSlot(u.value.id, n.start, n.end)) || ''; if (!err.value) { toast('Slot added'); n.start = n.end = '' } }
 const edit = a => { ed.value = a; eerr.value = ''; d.start = loc(a.start); d.end = loc(a.end) }
-const save = () => { eerr.value = updateSlot(ed.value.id, u.value.id, d.start, d.end) || ''; if (!eerr.value) { ed.value = null; toast('Slot updated') } }
-const remove = () => { const e = removeSlot(ask.value.id, u.value.id); ask.value = null; e ? toast(e, 'err') : toast('Slot removed') }
+const save = async () => { eerr.value = (await updateSlot(ed.value.id, u.value.id, d.start, d.end)) || ''; if (!eerr.value) { ed.value = null; toast('Slot updated') } }
+const remove = async () => { const e = await removeSlot(ask.value.id, u.value.id); ask.value = null; e ? toast(e, 'err') : toast('Slot removed') }
 </script>

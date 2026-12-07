@@ -2,7 +2,7 @@
 
 **Guidance that moves you forward.** MentorConnect connects current IITM BS students with alumni and recent graduates. Students create profiles, discover mentors, send requests and track career goals. Mentors set their own capacity and decide on requests. Programme admins monitor participation and manage users.
 
-This is the Vue frontend. Since Sprint 1 (Milestone 3) it is **connected to the Flask backend** in `../backend`: accounts, profiles, tags, the mentor directory, requests, mentorships and notifications are stored in the database. Start the backend first (see `../README.md`). Sprint 2 features still keep their data in the browser; see "Data" below and `../docs/frontend-integration.md`.
+This is the Vue frontend. Since Sprint 1 (Milestone 3) it is **connected to the Flask backend** in `../backend`: accounts, profiles, tags, the mentor directory, requests, mentorships and notifications are stored in the database. Since Sprint 2 (Milestone 4) goals, availability, sessions, action items, feedback, reports, account deletion and the coordinator/admin insights are too. Start the backend first (see `../README.md`). See "Data" below and `../docs/frontend-integration.md`.
 
 ## Technology stack
 Vue 3 (Composition API, `<script setup>`), Vite, Vue Router (hash history), JavaScript, composables for shared state, plain CSS with design tokens, `fetch` for the REST API. No UI framework and no icon dependency (a small inline SVG icon set is included).
@@ -49,11 +49,11 @@ Retro-editorial workspace: ivory dotted ground, a thin dark frame with a sage gr
 `src/pages` (by role), `src/layouts` (auth and app shell), `src/components` (Icon, Avatar, Ring, PageHeader, EmptyState, MentorCard, Badge, ConfirmModal, RequestTimeline), `src/api.js` (central API client: base URL, JWT, errors), `src/composables/useStore.js` (shared state; calls the API), `src/composables/adapters.js` (turns server JSON into the shapes pages use), `src/data/mock.js` (old seed data, now only the feedback criteria; the backend's `app/seed.py` holds the demo data), `src/router`, `src/utils/helpers.js`, `src/assets/styles.css` (design tokens and shared components) and `src/assets/workspace.css` (role layouts).
 
 ## Data
-* **From the API (database):** users, profiles, tags, mentor directory, requests (with status history), mentorships, notifications, mentor verification. The demo accounts are seeded by the backend. In development Vite proxies `/api` to `http://127.0.0.1:5000` (`vite.config.js`). The JWT is kept in `localStorage["mentorconnect_token"]`, so a refresh keeps you signed in.
-* **Still browser-only (Sprint 2):** goals, availability, sessions and action items, feedback, reports, account deletion, coordinator matching, groups and to-dos. Saved in `localStorage["mentorconnect_local_v1"]`; clear that key to reset them.
+* **From the API (database):** users, profiles, tags, mentor directory, requests (with status history), mentorships, notifications, mentor verification, and (Sprint 2) goals, availability, sessions and action items, feedback, platform feedback, reports, account deletion, user blocking, coordinator insights and matching. The demo accounts are seeded by the backend. In development Vite proxies `/api` to `http://127.0.0.1:5000` (`vite.config.js`). The JWT is kept in `localStorage["mentorconnect_token"]`, so a refresh keeps you signed in.
+* **Browser-only (no table in the Milestone 2 design):** coordinator groups, coordinator messages, the admin "recent actions" list and coordinator to-dos. Saved in `localStorage["mentorconnect_local_v2"]`; clear that key to reset them.
 
 ## Frontend limitations
-Business rules and security are enforced by the backend; route guards only decide which pages to show. Sprint 2 data is per browser until those APIs exist. No email service (in-app notifications only). The Manrope font loads from Google Fonts when online and falls back to system fonts offline.
+Business rules and security are enforced by the backend; route guards only decide which pages to show. No email service (in-app notifications only). The Manrope font loads from Google Fonts when online and falls back to system fonts offline.
 
 ## Troubleshooting
 - **`npm install` fails:** check the Node version (18+) and your internet connection, then delete `node_modules` and retry.

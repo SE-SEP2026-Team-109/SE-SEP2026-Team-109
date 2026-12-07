@@ -37,7 +37,7 @@
 </template>
 <script setup>
 import { ref, reactive, computed } from 'vue'
-import { state, me, addGoal, toast, VIS } from '../../composables/useStore'
+import { state, me, addGoal, updateGoal, setGoalStatus, deleteGoal, toast, VIS } from '../../composables/useStore'
 import { fmt, list } from '../../utils/helpers'
 import PageHeader from '../../components/PageHeader.vue'
 import EmptyState from '../../components/EmptyState.vue'
@@ -53,14 +53,15 @@ const pct = computed(() => (mine.value.length ? Math.round(done.value / mine.val
 const late = g => g.status !== 'done' && new Date(g.target) < new Date(new Date().toDateString())
 const overdue = computed(() => mine.value.filter(late).length)
 const nextGoal = computed(() => mine.value.filter(g => g.status !== 'done').sort((a, b) => a.target.localeCompare(b.target))[0])
-function add() { err.value = addGoal(me().id, title.value, target.value, desc.value, vis.value, list(tagsIn.value)) || ''; if (!err.value) { title.value = target.value = desc.value = tagsIn.value = ''; vis.value = 'me'; addOpen.value = false; toast('Goal added') } }
-const mv = (g, dir) => { g.status = order[order.indexOf(g.status) + dir]; toast('Goal moved to ' + cols.find(c => c[0] === g.status)[1]) }
+async function add() { err.value = (await addGoal(me().id, title.value, target.value, desc.value, vis.value, list(tagsIn.value))) || ''; if (!err.value) { title.value = target.value = desc.value = tagsIn.value = ''; vis.value = 'me'; addOpen.value = false; toast('Goal added') } }
+const mv = async (g, dir) => { const to = order[order.indexOf(g.status) + dir], e = await setGoalStatus(g.id, to); e ? toast(e, 'err') : toast('Goal moved to ' + cols.find(c => c[0] === to)[1]) }
 const openEdit = g => { ed.value = g; eerr.value = ''; Object.assign(draft, { title: g.title, target: g.target, description: g.description || '', tags: (g.tags || []).join(', '), visibility: g.visibility || 'me' }) }
-function saveEdit() {
+async function saveEdit() {
   if (draft.title.trim().length < 3) return (eerr.value = 'Give the goal a title of at least 3 characters.')
   if (!draft.target) return (eerr.value = 'Choose a target date.')
   if (draft.target !== ed.value.target && new Date(draft.target) < new Date(new Date().toDateString())) return (eerr.value = 'A new target date cannot be in the past.')
-  Object.assign(ed.value, { title: draft.title.trim(), target: draft.target, description: draft.description.trim(), tags: list(draft.tags), visibility: draft.visibility }); ed.value = null; toast('Goal updated')
+  eerr.value = (await updateGoal(ed.value.id, { title: draft.title.trim(), target: draft.target, description: draft.description.trim(), tags: list(draft.tags), visibility: draft.visibility })) || ''
+  if (!eerr.value) { ed.value = null; toast('Goal updated') }
 }
-function del() { state.goals.splice(state.goals.indexOf(ask.value), 1); ask.value = null; toast('Goal deleted') }
+async function del() { const e = await deleteGoal(ask.value.id); ask.value = null; e ? toast(e, 'err') : toast('Goal deleted') }
 </script>

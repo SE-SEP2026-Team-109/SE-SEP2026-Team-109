@@ -12,9 +12,9 @@
       <p class="hint">Feedback ratings use a fixed set of criteria (Communication, Helpfulness, Preparedness), so they are not editable here.</p></section>
   </div>
   <section class="card" aria-labelledby="ag"><h2 id="ag">All goals <span class="count">{{ state.goals.length }}</span></h2><div class="scroll"><table><thead><tr><th>Student</th><th>Goal</th><th>Status</th><th>Visibility</th><th>Due</th></tr></thead><tbody>
-    <tr v-for="g in state.goals" :key="g.id"><td>{{ userById(g.studentId).name }}</td><td>{{ g.title }}</td><td>{{ lbl[g.status] }}</td><td>{{ visLabel(g.visibility) }}</td><td>{{ fmt(g.target) }}</td></tr></tbody></table></div></section>
+    <tr v-for="g in state.goals" :key="g.id"><td>{{ g.studentId ? userById(g.studentId).name : g.alias }}</td><td>{{ g.title }}</td><td>{{ lbl[g.status] }}</td><td>{{ visLabel(g.visibility) }}</td><td>{{ fmt(g.target) }}</td></tr></tbody></table></div></section>
   <section class="card" aria-labelledby="af"><h2 id="af">All feedback <span class="count">{{ state.feedback.length }}</span></h2><p v-if="!state.feedback.length" class="muted">No feedback yet.</p>
-    <ul class="plain"><li v-for="f in state.feedback" :key="f.id"><b>{{ userById(f.fromId).name }} about {{ userById(f.toId).name }}</b> · {{ f.kind === 'final' ? 'final' : 'session' }} · {{ avgScore(f) }} / 5 · {{ f.isPublic ? 'public' : 'private' }}<br /><span class="muted">{{ f.comments || 'No comments' }}</span></li></ul>
+    <ul class="plain"><li v-for="f in state.feedback" :key="f.id"><b>{{ f.kind === 'final' ? 'Final' : 'Session' }} feedback</b> (giver and receiver hidden) · {{ avgScore(f) }} / 5 · {{ f.isPublic ? 'public' : 'private' }}<br /><span class="muted">{{ f.comments || 'No comments' }}</span></li></ul>
     <h3 class="sub">Anonymous platform feedback</h3><ul class="plain"><li v-for="p in state.platformFeedback" :key="p.id">{{ p.text }} <span class="muted">· {{ fmt(p.at) }}</span></li></ul></section>
 </template>
 <script setup>
