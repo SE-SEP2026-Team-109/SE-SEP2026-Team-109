@@ -20,7 +20,8 @@ The first start creates `instance/mentorconnect.db` with demo data (password `De
 | `python -m pytest` | Run the test suite (in-memory DB, never touches your data) |
 | `flask --app app init-db` | Create missing tables (keeps data) |
 | `flask --app app seed-demo` | Insert demo data if the DB has no users |
-| `flask --app app run-jobs` | Scheduled jobs once: expire overdue requests, auto-end mentorships (schedule daily with cron/Task Scheduler) |
+| `flask --app app run-jobs` | Scheduled jobs once: expire overdue requests, send expiry reminders, complete past sessions, auto-end mentorships, anonymise deleted accounts after 30 days |
+| `flask --app app run-scheduler --interval 3600` | Keep running the jobs every hour (run as a separate process next to the web server) |
 | `flask --app app reset-db --yes` | **Deletes all data**, then recreates and seeds the database |
 
 ## Layout
@@ -34,10 +35,13 @@ app/
   schemas.py         Pydantic request validation
   repositories.py    shared queries
   models/            tables (user, tags, mentoring, notifications, activities = Sprint 2 tables)
-  services/          auth, profile, tag, directory, request, mentoring, notification, admin, jobs, dto
-  routes/            auth, profile, tags, mentors, requests, misc (health, mentoring, notifications, admin)
+  services/          auth, profile, tag, directory, request, mentoring, notification, admin, jobs, dto,
+                     goal, availability, session, feedback, report, account, insights, common (Sprint 2)
+  routes/            auth, profile, tags, mentors, requests, misc (health, mentoring, notifications, admin),
+                     goals (goals, availability), sessions (sessions, action items, feedback),
+                     governance (reports, account deletion, user status, insights, matching)
   seed.py            demo data
-tests/               pytest suite (53 tests)
+tests/               pytest suite (150 tests: Sprint 1 + Sprint 2)
 ```
 
 Documentation: `../docs/` (architecture, API reference, components, testing, traceability, decisions, handover).

@@ -27,8 +27,10 @@ def create_app(config_class=Config) -> Flask:
     CORS(app, resources={r"/api/*": {"origins": app.config["CORS_ORIGINS"]}})
     register_error_handlers(app)
 
-    from app.routes import auth, mentors, misc, profile, requests, tags
-    for module in (auth, profile, tags, mentors, requests, misc):
+    from app.routes import auth, goals, governance, mentors, misc, profile, requests, sessions, tags
+    # Sprint 1: auth, profile, tags, mentors, requests, misc. Sprint 2: goals (+availability), sessions
+    # (+action items, feedback), governance (reports, account lifecycle, insights, matching).
+    for module in (auth, profile, tags, mentors, requests, misc, goals, sessions, governance):
         app.register_blueprint(module.bp)
 
     with app.app_context():
@@ -83,6 +85,21 @@ def _register_cli(app: Flask):
 
     @app.cli.command("run-jobs")
     def run_jobs():
-        """Run the scheduled jobs once (request expiry, mentorship auto-end)."""
+        """Run every scheduled job once (expiry, reminders, session completion, auto-end, purge)."""
         from app.services.jobs import run_all
         click.echo(run_all())
+
+    @app.cli.command("run-scheduler")
+    @click.option("--interval", default=3600, show_default=True, help="Seconds between runs.")
+    def run_scheduler(interval):
+        """Long-running scheduler process (C16): runs every job, then sleeps. Start it once, separately from the web server."""
+        import time
+        from app.services.jobs import run_all
+        click.echo(f"Scheduler started: running jobs every {interval} seconds. Press Ctrl+C to stop.")
+        while True:
+            try:
+                click.echo(f"{time.strftime('%Y-%m-%d %H:%M:%S')} {run_all()}")
+            except Exception as exc:  # keep the scheduler alive; the next run tries again
+                db.session.rollback()
+                click.echo(f"Job run failed: {exc}")
+            time.sleep(interval)

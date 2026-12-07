@@ -96,3 +96,23 @@ def login_as(client, email):
 
 
 MSG = "I would really value your guidance on moving into a data science role while working full time."
+
+
+def matched_pair(client, make, capacity=2):
+    """Create a student and a verified mentor with an ACTIVE mentorship (request sent and accepted).
+
+    Returns (student_headers, mentor_headers, mentoring_id, student_id, mentor_id)."""
+    sid, semail = make.student()
+    mid, memail = make.mentor(capacity=capacity)
+    hs, hm = login_as(client, semail), login_as(client, memail)
+    rid = client.post("/api/requests", headers=hs, json={"mentor_id": mid, "student_message": MSG}).get_json()["id"]
+    client.post(f"/api/requests/{rid}/decision", headers=hm, json={"action": "accept"})
+    msid = client.get("/api/mentoring", headers=hs).get_json()[0]["id"]
+    return hs, hm, msid, sid, mid
+
+
+def future(days=2, hour_offset=0, hours=1):
+    """ISO start/end strings for a slot `days` from now (UTC, 'Z' suffix)."""
+    from datetime import datetime, timedelta, timezone
+    start = (datetime.now(timezone.utc) + timedelta(days=days, hours=hour_offset)).replace(microsecond=0, tzinfo=None)
+    return start.isoformat() + "Z", (start + timedelta(hours=hours)).isoformat() + "Z"

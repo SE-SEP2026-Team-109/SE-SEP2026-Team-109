@@ -10,6 +10,7 @@ with the Milestone 1 rules the FastAPI code did not enforce added:
 """
 
 import re
+from datetime import date, datetime, timezone
 from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator, model_validator
@@ -217,3 +218,165 @@ class RequestDecision(BaseModel):
 
 class VerificationUpdate(BaseModel):
     status: Literal["verified", "rejected", "pending"]
+
+
+# =====================================================================================
+# Sprint 2 (Milestone 4) schemas
+# =====================================================================================
+
+def _naive_utc(value: datetime) -> datetime:
+    """Accept '...Z', '+05:30' or naive times; store naive UTC like every other timestamp."""
+    if value.tzinfo is not None:
+        value = value.astimezone(timezone.utc).replace(tzinfo=None)
+    return value
+
+
+GOAL_VISIBILITY = Literal["private", "mentors", "public", "mentorship_only"]
+
+
+# ---------------- C7 Goals (US-10) ----------------
+
+class GoalCreate(BaseModel):
+    title: str = Field(min_length=3, max_length=255)
+    description: str | None = Field(default=None, max_length=2000)
+    deadline: date  # target date (US-10: cannot be in the past - checked in goal_service)
+    visibility: GOAL_VISIBILITY = "private"
+    tags: list[str] = Field(default_factory=list, max_length=10)
+
+    _strip = field_validator("title", "description", mode="before")(lambda cls, v: _clean(v))
+
+
+class GoalUpdate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    title: str | None = Field(default=None, min_length=3, max_length=255)
+    description: str | None = Field(default=None, max_length=2000)
+    deadline: date | None = None
+    visibility: GOAL_VISIBILITY | None = None
+    tags: list[str] | None = Field(default=None, max_length=10)
+
+    _strip = field_validator("title", "description", mode="before")(lambda cls, v: _clean(v))
+
+
+class GoalStatusUpdate(BaseModel):
+    status: Literal["todo", "in_progress", "done"]
+
+
+# ---------------- C8 Availability (US-16) ----------------
+
+class SlotIn(BaseModel):
+    start_time: datetime
+    end_time: datetime
+
+    _utc = field_validator("start_time", "end_time")(lambda cls, v: _naive_utc(v))
+
+    @model_validator(mode="after")
+    def order(self):
+        if self.end_time <= self.start_time:
+            raise ValueError("The end time must be after the start time.")
+        if (self.end_time - self.start_time).total_seconds() > 8 * 3600:
+            raise ValueError("A slot can be at most 8 hours long.")
+        return self
+
+
+# ---------------- C9 Sessions + C10 Action items (US-12) ----------------
+
+class SessionBook(BaseModel):
+    slot_id: int = Field(gt=0)
+
+
+class SessionDecline(BaseModel):
+    reason: str | None = Field(default=None, max_length=500)
+
+
+class SessionReschedule(BaseModel):
+    slot_id: int = Field(gt=0)
+
+
+class SessionNotes(BaseModel):
+    notes: str = Field(min_length=10, max_length=5000)
+
+    _strip = field_validator("notes", mode="before")(lambda cls, v: _clean(v))
+
+
+class SessionLog(BaseModel):
+    mentoring_id: int = Field(gt=0)
+    start_time: datetime
+    duration_minutes: int = Field(default=60, ge=15, le=480)
+    notes: str = Field(min_length=10, max_length=5000)
+
+    _utc = field_validator("start_time")(lambda cls, v: _naive_utc(v))
+    _strip = field_validator("notes", mode="before")(lambda cls, v: _clean(v))
+
+
+class ActionItemCreate(BaseModel):
+    item: str = Field(min_length=3, max_length=255)
+    assigned_to: Literal["student", "mentor"]
+    description: str | None = Field(default=None, max_length=1000)
+
+    _strip = field_validator("item", "description", mode="before")(lambda cls, v: _clean(v))
+
+
+class ActionItemStatus(BaseModel):
+    done: bool
+
+
+# ---------------- C11 Feedback (US-12) ----------------
+
+class FeedbackScores(BaseModel):
+    communication: int = Field(ge=1, le=5)
+    helpfulness: int = Field(ge=1, le=5)
+    preparedness: int = Field(ge=1, le=5)
+    comments: str = Field(default="", max_length=500)
+
+    _strip = field_validator("comments", mode="before")(lambda cls, v: (v or "").strip())
+
+
+class FinalFeedbackIn(FeedbackScores):
+    is_public: bool = False
+
+
+class FeedbackEdit(FeedbackScores):
+    is_public: bool | None = None
+
+
+class PlatformFeedbackIn(BaseModel):
+    category: str | None = Field(default=None, max_length=100)
+    rating: int | None = Field(default=None, ge=1, le=5)
+    comments: str = Field(min_length=10, max_length=500)
+
+    _strip = field_validator("comments", "category", mode="before")(lambda cls, v: _clean(v))
+
+
+# ---------------- C12 Reports (US-15) ----------------
+
+REPORT_CATEGORY = Literal["inappropriate_language", "harassment", "mentor_stopped_replying",
+                          "asking_for_personal_favours", "privacy_concern", "others"]
+
+
+class ReportCreate(BaseModel):
+    reported_user_id: int = Field(gt=0)
+    category: REPORT_CATEGORY
+    description: str = Field(min_length=20, max_length=2000)
+    mentoring_id: int | None = Field(default=None, gt=0)
+    attachment: str | None = Field(default=None, max_length=255)  # evidence file name (upload is not stored by the API)
+    keep_anonymous: bool = False
+
+    _strip = field_validator("description", "attachment", mode="before")(lambda cls, v: _clean(v))
+
+
+class ReportAdminUpdate(BaseModel):
+    status: Literal["pending", "in_review", "resolved", "dismissed"]
+    actions: str | None = Field(default=None, max_length=2000)
+
+    _strip = field_validator("actions", mode="before")(lambda cls, v: _clean(v))
+
+
+# ---------------- C14 Account lifecycle (US-14) ----------------
+
+class DeletionRequestIn(BaseModel):
+    confirm: bool
+
+
+class UserStatusUpdate(BaseModel):
+    status: Literal["active", "deactive", "blacklisted"]
+    reason: str | None = Field(default=None, max_length=500)

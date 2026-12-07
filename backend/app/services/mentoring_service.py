@@ -45,14 +45,19 @@ def _participant_mentorship(user: User, mentoring_id: int) -> tuple[Mentorship, 
 
 def end_mentorship(ms: Mentorship, reason_message: str) -> None:
     """Close a mentorship and cancel its future sessions (caller commits)."""
+    from app.services.session_service import _free_slot  # local import: session_service is the slot owner
+
     now = utcnow()
     ms.status = MentorshipStatus.inactive
     ms.end = now
-    db.session.query(MentoringSession).filter(
+    upcoming = db.session.query(MentoringSession).filter(
         MentoringSession.mgid == ms.id,
         MentoringSession.start_time >= now,
         MentoringSession.status.in_([SessionStatus.pending, SessionStatus.scheduled, SessionStatus.rescheduled]),
-    ).update({MentoringSession.status: SessionStatus.cancelled}, synchronize_session=False)
+    ).all()
+    for s in upcoming:
+        s.status = SessionStatus.cancelled
+        _free_slot(s)  # the mentor's slot becomes free again
     notify(ms.request.sid, reason_message, "/student/dashboard")
     notify(ms.request.mid, reason_message, "/mentor/mentees")
 

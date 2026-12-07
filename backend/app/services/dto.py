@@ -149,3 +149,136 @@ def notification_dto(n: Notification) -> dict:
         "created_at": iso(n.created_at),
         "rid": n.rid,
     }
+
+
+# =====================================================================================
+# Sprint 2 DTOs
+# =====================================================================================
+
+def _brief(user: User | None) -> dict | None:
+    """Name-level summary of a mentorship partner (contact details are in user_dto)."""
+    return {"id": user.id, "name": user.name, "role": user.role.value} if user else None
+
+
+def goal_dto(goal, anonymous: bool = False) -> dict:
+    """anonymous=True hides which student owns the goal (open goals shown to all mentors)."""
+    return {
+        "id": goal.id,
+        "student_id": None if anonymous else goal.sid,
+        "student_alias": f"Student #{goal.sid}" if anonymous else None,
+        "mentoring_id": None if anonymous else goal.mgid,
+        "title": goal.title,
+        "description": goal.description,
+        "status": goal.status.value,
+        "deadline": goal.deadline.date().isoformat() if goal.deadline else None,
+        "visibility": goal.visibility.value if goal.visibility else None,
+        "tags": goal.tags or [],
+        "created_on": iso(goal.created_on),
+    }
+
+
+def slot_dto(slot, session=None) -> dict:
+    booking = None
+    if session is not None:
+        booking = "pending" if session.status.value in ("pending",) else "booked"
+    return {
+        "id": slot.id,
+        "mentor_id": slot.mid,
+        "start_time": iso(slot.start_time),
+        "end_time": iso(slot.end_time),
+        "status": slot.status.value,
+        "booking": booking,
+        "session_id": session.id if session is not None else None,
+    }
+
+
+def action_dto(item, ms) -> dict:
+    role = (lambda uid: None if uid is None else ("student" if uid == ms.request.sid else "mentor"))
+    return {
+        "id": item.id,
+        "session_id": item.session_id,
+        "item": item.item,
+        "description": item.description,
+        "done": bool(item.status),
+        "assigned_to": role(item.assigned_to),
+        "assigned_to_user": item.assigned_to,
+        "created_by": role(item.created_by),
+        "created_by_user": item.created_by,
+    }
+
+
+def session_dto(s, viewer: User) -> dict:
+    from app.extensions import db
+    from app.models import Mentorship, SessionActionItem
+    ms = db.session.get(Mentorship, s.mgid)
+    items = db.session.query(SessionActionItem).filter(SessionActionItem.session_id == s.id).order_by(SessionActionItem.id).all()
+    return {
+        "id": s.id,
+        "mentoring_id": s.mgid,
+        "slot_id": s.available_id,
+        "status": s.status.value,
+        "start_time": iso(s.start_time),
+        "end_time": iso(s.end_time),
+        "notes": s.notes,
+        "mentor_response": s.mentor_response,
+        "student": _brief(ms.request.student.user),
+        "mentor": _brief(ms.request.mentor.user),
+        "action_items": [action_dto(i, ms) for i in items],
+    }
+
+
+def feedback_dto(f, viewer: User) -> dict:
+    """The giver is shown only to the giver themself; receivers and staff see the feedback anonymously."""
+    own = f.giver_id == viewer.id
+    return {
+        "id": f.id,
+        "kind": f.kind.value,
+        "mentoring_id": f.mgid if (own or f.receiver_id == viewer.id) else None,
+        "session_id": f.session_id,
+        "scores": {"communication": f.communication_rating, "helpfulness": f.helpfulness_rating,
+                   "preparedness": f.preparedness_rating},
+        "rating": f.rating,
+        "comments": f.comments,
+        "is_public": bool(f.is_public),
+        "given_by_me": own,
+        "giver_id": f.giver_id if own else None,
+        "receiver_id": f.receiver_id if (own or f.receiver_id == viewer.id) else None,
+        "created_on": iso(f.created_on),
+    }
+
+
+def platform_feedback_dto(p) -> dict:
+    return {"id": p.id, "category": p.category, "rating": p.rating, "comments": p.comments, "created_on": iso(p.created_on)}
+
+
+def report_dto(r, admin_view: bool) -> dict:
+    """Reporters see the status of their report but never the investigation notes (M1 US-15 AC 5)."""
+    out = {
+        "id": r.id,
+        "category": r.category.value,
+        "status": r.status.value if r.status else None,
+        "description": r.description,
+        "reported_user_id": r.reported_user,
+        "mentoring_id": r.mgid,
+        "attachment": r.attachment,
+        "created_on": iso(r.created_on),
+        "changed_on": iso(r.changed_on),
+    }
+    if admin_view:
+        out.update({"reporter_id": None if r.keep_anonymous else r.reporter, "keep_anonymous": bool(r.keep_anonymous),
+                    "actions": r.actions})
+    return out
+
+
+def anonymous_student_dto(u: User) -> dict:
+    """Unmatched students for coordinators: no name, email, phone or roll number (anonymous until matched)."""
+    s = u.student
+    return {
+        "student_id": u.id,
+        "alias": f"Student #{u.id}",
+        "interests": [ut.tag.name for ut in u.user_tags if ut.tag and ut.tag.t_status],
+        "courselevel": s.courselevel.value if s and s.courselevel else None,
+        "course": s.course.value if s and s.course else None,
+        "needs": s.mneeds if s else None,
+        "skills": (s.skills or []) if s else [],
+    }
